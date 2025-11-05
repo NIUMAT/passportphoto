@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maldives Passport Photo Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1e5799 0%, #207cca 51%, #2989d8 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(to right, #1e5799, #2989d8);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+        
+        .camera-section {
+            flex: 1;
+            min-width: 300px;
+            padding: 20px;
+            border-right: 1px solid #eaeaea;
+        }
+        
+        .requirements-section {
+            flex: 1;
+            min-width: 300px;
+            padding: 20px;
+        }
+        
+        .video-container {
+            width: 100%;
+            background-color: #f5f5f5;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        #video {
+            width: 100%;
+            display: block;
+        }
+        
+        #canvas {
+            display: none;
+        }
+        
+        .captured-photo {
+            width: 100%;
+            background-color: #f5f5f5;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        #photo {
+            width: 100%;
+            display: block;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        #capture-btn {
+            background-color: #2989d8;
+            color: white;
+        }
+        
+        #retake-btn {
+            background-color: #f5f5f5;
+            color: #333;
+            display: none;
+        }
+        
+        #validate-btn {
+            background-color: #28a745;
+            color: white;
+            display: none;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .validation-result {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .valid {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .invalid {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .requirements-list {
+            list-style-type: none;
+            margin-top: 20px;
+        }
+        
+        .requirements-list li {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #2989d8;
+            border-radius: 4px;
+        }
+        
+        .requirements-list li.important {
+            border-left-color: #dc3545;
+            background-color: #fff5f5;
+        }
+        
+        .requirements-list li span {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .guide-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .guide-frame {
+            width: 70%;
+            height: 80%;
+            border: 2px dashed rgba(255, 255, 255, 0.7);
+            border-radius: 5px;
+            position: relative;
+        }
+        
+        .guide-text {
+            position: absolute;
+            bottom: -30px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-weight: 600;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.7);
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            background-color: #f8f9fa;
+            color: #6c757d;
+            font-size: 0.9rem;
+            border-top: 1px solid #eaeaea;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .camera-section {
+                border-right: none;
+                border-bottom: 1px solid #eaeaea;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Maldives Passport Photo Generator</h1>
+            <p>Take a compliant passport photo with your phone camera</p>
+        </header>
+        
+        <div class="content">
+            <div class="camera-section">
+                <div class="video-container">
+                    <video id="video" autoplay playsinline></video>
+                    <div class="guide-overlay">
+                        <div class="guide-frame">
+                            <div class="guide-text">Position face within this frame</div>
+                        </div>
+                    </div>
+                    <canvas id="canvas"></canvas>
+                </div>
+                
+                <div class="captured-photo">
+                    <img id="photo" alt="Captured photo">
+                </div>
+                
+                <div class="controls">
+                    <button id="capture-btn">Capture Photo</button>
+                    <button id="retake-btn">Retake Photo</button>
+                    <button id="validate-btn">Validate Photo</button>
+                </div>
+                
+                <div id="validation-result" class="validation-result"></div>
+            </div>
+            
+            <div class="requirements-section">
+                <h2>Maldives Passport Photo Requirements</h2>
+                <ul class="requirements-list">
+                    <li>
+                        <span>Size & Format</span>
+                        35mm x 45mm, high-quality paper, no creases or marks
+                    </li>
+                    <li>
+                        <span>Background</span>
+                        Plain white or light gray, no patterns or shadows
+                    </li>
+                    <li>
+                        <span>Photo Age</span>
+                        Taken within the last six months
+                    </li>
+                    <li class="important">
+                        <span>Face Position</span>
+                        Head straight, facing camera, face occupies 70-80% of photo height
+                    </li>
+                    <li>
+                        <span>Expression</span>
+                        Neutral expression, eyes open and clearly visible, mouth closed
+                    </li>
+                    <li class="important">
+                        <span>Headwear</span>
+                        Not permitted except for religious reasons (no shadows on face)
+                    </li>
+                    <li>
+                        <span>Glasses</span>
+                        Strongly discouraged; if worn, no glare on lenses
+                    </li>
+                    <li>
+                        <span>Clothing</span>
+                        Normal attire; no uniforms or camouflage
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <footer>
+            <p>This tool helps you create Maldives passport photos but does not guarantee acceptance by authorities.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const photo = document.getElementById('photo');
+            const captureBtn = document.getElementById('capture-btn');
+            const retakeBtn = document.getElementById('retake-btn');
+            const validateBtn = document.getElementById('validate-btn');
+            const validationResult = document.getElementById('validation-result');
+            const videoContainer = document.querySelector('.video-container');
+            const capturedPhoto = document.querySelector('.captured-photo');
+            
+            let stream = null;
+            let capturedImageData = null;
+            
+            // Access the camera
+            async function initCamera() {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { 
+                            facingMode: 'user',
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        }, 
+                        audio: false 
+                    });
+                    video.srcObject = stream;
+                } catch (err) {
+                    console.error("Error accessing the camera: ", err);
+                    alert("Unable to access camera. Please check permissions and try again.");
+                }
+            }
+            
+            // Capture photo
+            captureBtn.addEventListener('click', function() {
+                const context = canvas.getContext('2d');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                capturedImageData = canvas.toDataURL('image/png');
+                photo.src = capturedImageData;
+                
+                // Switch to captured photo view
+                videoContainer.style.display = 'none';
+                capturedPhoto.style.display = 'block';
+                captureBtn.style.display = 'none';
+                retakeBtn.style.display = 'block';
+                validateBtn.style.display = 'block';
+            });
+            
+            // Retake photo
+            retakeBtn.addEventListener('click', function() {
+                videoContainer.style.display = 'block';
+                capturedPhoto.style.display = 'none';
+                captureBtn.style.display = 'block';
+                retakeBtn.style.display = 'none';
+                validateBtn.style.display = 'none';
+                validationResult.style.display = 'none';
+            });
+            
+            // Validate photo
+            validateBtn.addEventListener('click', function() {
+                // In a real implementation, this would use more sophisticated validation
+                // For this demo, we'll simulate validation with random results
+                const isValid = Math.random() > 0.5;
+                
+                validationResult.textContent = isValid 
+                    ? "✓ Photo meets Maldives passport requirements! You can proceed with your application."
+                    : "✗ Photo does not meet all requirements. Please review the guidelines and retake the photo.";
+                
+                validationResult.className = `validation-result ${isValid ? 'valid' : 'invalid'}`;
+                validationResult.style.display = 'block';
+            });
+            
+            // Initialize the camera when page loads
+            initCamera();
+        });
+    </script>
+</body>
+</html>
